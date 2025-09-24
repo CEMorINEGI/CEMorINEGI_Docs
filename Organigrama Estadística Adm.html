@@ -1,0 +1,896 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organigrama Interactivo</title>
+    <!-- Incluir la librería D3.js desde un CDN -->
+    <script src="https://d3js.org/d3.v5.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #08989C; /* Color de fondo verde azulado */
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden; /* Oculta el scroll de la página */
+        }
+        .container {
+            width: 120%;
+            height: 120%;
+            max-width: 1200px;
+            max-height: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative; /* Agregado para posicionar el logo */
+        }
+        .scrollable-container {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Oculta la barra de desplazamiento */
+        }
+        .tooltip {
+            position: absolute;
+            background-color: #333;
+            color: white;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 14px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+        .node circle {
+            cursor: pointer;
+            fill: #fff;
+            stroke: steelblue;
+            stroke-width: 2px;
+        }
+        .node text {
+            font-size: 14px;
+            fill: #555;
+        }
+        .node rect {
+            fill: #fff;
+            stroke: steelblue;
+            stroke-width: 0.2cm; /* Ajustado a 0.2cm */
+            cursor: pointer;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2)); /* Sombra para el efecto flotante */
+        }
+        .link {
+            fill: none;
+            stroke: #ccc;
+            stroke-width: 1.5px;
+        }
+        .text-name, .text-title, .text-nivel {
+            pointer-events: none;
+            text-anchor: middle;
+        }
+        .text-name {
+            font-size: 14px;
+            font-weight: bold; /* Nombre en negritas */
+        }
+        .text-title, .text-nivel {
+            font-size: 12px;
+        }
+
+        /* Estilos del encabezado */
+        h2 {
+            margin-top: 0;
+            color: #fff; /* Color del texto cambiado a blanco */
+            padding: 20px 0;
+            text-align: center;
+            /* Añadido para mover el título más a la derecha */
+            margin-left: 100px; 
+        }
+        /* Nuevo estilo para el contenedor del logo */
+        .logo-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 150px; /* Ancho del espacio para la imagen */
+            height: 80px; /* Alto del espacio para la imagen */
+            /* No tiene bordes para que sea solo un espacio */
+        }
+        .logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Asegura que la imagen se ajuste sin distorsionarse */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Espacio para el logo en la esquina superior izquierda -->
+        <div class="logo-container">
+            <!-- Coloca aquí el nombre de tu archivo de imagen si está en la misma carpeta -->
+            <img src="organigrama.png" alt="Logo de la empresa">
+        </div>
+        <h2>Organigrama Administrativo de la Subdirección de Estadística <br> Coordinación Estatal Morelos
+        </h2>
+        <!-- El contenedor con scroll para el SVG -->
+        <div class="scrollable-container">
+            <!-- El SVG donde se dibujará el organigrama -->
+            <svg id="organigrama" width="2000" height="2000"></svg>
+        </div>
+    </div>
+    <!-- Tooltip para mostrar detalles del nodo -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Los datos del organigrama.
+        const datosOrganigrama = {
+            "name": "JESUS EDUARDO PEREZ OCHOA",
+            "title": "Subdirector de Estadística",
+            "nivel": "NU2",
+            "modalidad": "Presupuestal",
+            "Departamento": "Estadística",
+            "children": [
+                {"name": "PATRICIA MINERVA ELIZALDE PADILLA", "title": "Secretaria B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística"},
+                {
+                    "name": "MARCELA SÁMANO CRUZ",
+                    "title": "Jefa de Departamento de Estadística Económica y Registros Administrativos",
+                    "nivel": "OJ2",
+                    "modalidad": "Presupuestal",
+                    "Departamento": "Estadística Económica y Registros Administrativos",
+                    "children": [
+                        {
+                            "name": "LUIS CASTAÑEDA PALOMAR",
+                            "title": "Enlace de Coordinación con Mandos",
+                            "nivel": "EE1",
+                            "modalidad": "Presupuestal",
+                            "Departamento": "Estadística Económica y Registros Administrativos",
+                            "children": 
+                            [
+                                {"name": "JUAN MANUEL MARTÍNEZ SALGADO", "title": "Enlace Supervisor", "nivel": "EC2", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "ROSA ADRIANA AVELAR MORALES", "title": "Enlace Supervisor", "nivel": "EC2", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "MARCO ANTONIO MENDOZA BRITO", "title": "Enlace Supervisor", "nivel": "EC1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "MARCO ANTONIO MARTINEZ OSORIO", "title": "Enlace Supervisor", "nivel": "EC1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "MARIA EUGENIA FIGUEROA MUNDO", "title": "Analista C de Información Estadística", "nivel": "TA3", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "ANAYELI GARCIA MANZANO", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"}
+                            ]
+                        },
+                        {
+                            "name": "MAGDALENA FIGUEROA GOMEZ",
+                            "title": "Especialista",
+                            "nivel": "SA2",
+                            "modalidad": "Sindicalizado",
+                            "Departamento": "Estadística Económica y Registros Administrativos" 
+                        },
+                        {
+                            "name": "YAHAIRA ROMAN FLORES",
+                            "title": "Enlace Supervisor",
+                            "nivel": "EC2",
+                            "modalidad": "Presupuestal",
+                            "Departamento": "Estadística Económica y Registros Administrativos",
+                            "children":
+                            [
+                                {"name": "LUZ MARIA CUELLAR MATA", "title": "Enlace de Seguimiento Estadístico", "nivel": "EC1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "GABRIELA RESENDIZ DOMINGUEZ", "title": "Enlace de Seguimiento Estadístico", "nivel": "PW3", "modalidad": "Eventual", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "MARIA ESTHER DIAZ DISCIPLINA JAUREGUI", "title": "Enlace de Seguimiento Estadístico", "nivel": "PW3", "modalidad": "Eventual", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "ORALIA VERGARA GUERRERO", "title": "Enlace de Seguimiento Estadístico", "nivel": "PW3", "modalidad": "Eventual", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                {"name": "REBECA BERENICE CRUCES MARTÍNEZ", "title": "Enlace de Seguimiento Estadístico", "nivel": "PS3", "modalidad": "Eventual", "Departamento": "Estadística Económica y Registros Administrativos"}
+                            ]
+                        },
+                        {
+                            "name": "EDUARDO VELAZQUEZ VALLES",
+                            "title": "Analista C de información Estadística",
+                            "nivel": "TA3",
+                            "modalidad": "Presupuestal",
+                            "Departamento": "Estadística Económica y Registros Administrativos",
+                            "children": [
+                                {
+                                    "name": "FEDERICO FIGUEROA GOMEZ",
+                                    "title": "Analista B de Información Estadística",
+                                    "nivel": "UA1",
+                                    "modalidad": "Presupuestal",
+                                    "Departamento": "Estadística Económica y Registros Administrativos",
+                                    "children": [
+                                        {"name": "FLOR ELIA CARRILLO MORENO", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "ALFREDO FLORES MARQUEZ", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "CLEMENTINA GUTIERREZ BARRERA", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "HEIDI CHANTAL SALGADO SALGADO", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "VACANTE", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"}
+                                    ]
+                                },
+                                {
+                                    "name": "MARIO RAMIREZ OLAYO",
+                                    "title": "Analista C de Información Estadística",
+                                    "nivel": "TA2",
+                                    "modalidad": "Presupuestal",
+                                    "Departamento": "Estadística Económica y Registros Administrativos",
+                                    "children":
+                                    [
+                                        {"name": "ALBERTO ESCOBAR ROMUALDO", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "MARIA CONCEPCION JAIME BRITO", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "ELEAZAR MARURI MORALES", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "ALMA DELIA OCAMPO NAVA", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"},
+                                        {"name": "SANDRA DELIA VALENCIA CORTES", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Estadística Económica y Registros Administrativos"}
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "AIDA MORALES CARTAS",
+                    "title": "Jefa de departamento de Integración, Analisis y Operativos Especiales",
+                    "nivel": "OJ2",
+                    "modalidad": "Presupuestal",
+                    "Departamento": "Integración, Analisis y Operativos Especiales",
+                    "children": 
+                    [
+                        {
+                           "name": "MIGUEL ANGEL GARCIA OCAMPO", 
+                           "title": "Enlace Supervisor", 
+                           "nivel": "EC2", 
+                           "modalidad": "Presupuestal", 
+                           "Departamento": "Integración, Analisis y Operativos Especiales",
+                           "children":
+                           [
+                               {"name": "DIANA MARISOL GORDIANO GONZALEZ", "title": "Crítico Codificador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                               {"name": "NANCY ROMERO MIRANDA", "title": "Crítico Codificador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                               {"name": "MIGUEL ANGEL BAHENA TRUJILLO", "title": "Crítico Codificador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                               {"name": "ROBERTO MORALES PARRAL", "title": "Crítico Codificador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                               {"name": "PEDRO PADILLA MARTINEZ", "title": "Especialista", "nivel": "SA1", "modalidad": "Sindicalizado", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                               {"name": "VICENTE GONZALEZ RODRIGUEZ", "title": "Especialista", "nivel": "SA1", "modalidad": "Sindicalizado", "Departamento": "Integración, Analisis y Operativos Especiales"}
+                            ]
+                        },
+                        {
+                           "name": "MARTINA ESCOBAR VIVEROS", 
+                           "title": "Enlace Supervisor", 
+                           "nivel": "EC2", 
+                           "modalidad": "Presupuestal", 
+                           "Departamento": "Integración, Analisis y Operativos Especiales",
+                           "children":
+                           [
+                               {"name": "LAURA BAHENA ALANIZ", "title": "Especialista", "nivel": "SA1", "modalidad": "Sindicalizado", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                               {"name": "LUCIA DEGANTE CASTILLO", "title": "Especialista", "nivel": "SA1", "modalidad": "Sindicalizado", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                               {"name": "GUADALUPE REYES SALGADO", "title": "Oficial Superior", "nivel": "TA2", "modalidad": "Presupuestal", "Departamento": "Integración, Analisis y Operativos Especiales"}
+                            ]
+                        },
+                        {
+                            "name": "SAMANTHA RODRIGUEZ GONZALEZ", 
+                            "title": "Enlace Supervisor", 
+                            "nivel": "EC2", 
+                            "modalidad": "Presupuestal", 
+                            "Departamento": "Integración, Analisis y Operativos Especiales"
+                        },
+                        {
+                            "name": "ELIZABETH ALMEDA HERNÁNDEZ", 
+                            "title": "Líder de Proyecto", 
+                            "nivel": "PS1", 
+                            "modalidad": "Eventual", 
+                            "Departamento": "Integración, Analisis y Operativos Especiales",
+                            "children":
+                            [
+                                {"name": "LYZETTE SALGADO ARIZMENDI", "title": "Técnico en Supervisión", "nivel": "T09", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                {"name": "JESUS EDUARDO VELAZQUEZ OCAMPO", "title": "Responsable de Área", "nivel": "WA3", "modalidad": "Presupuestal", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                {"name": "ULISES NOE ORTIZ ZACARIAS", "title": "Responsable de Área", "nivel": "T10", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                {"name": "HERMENEGILDO SALGADO MARTINEZ", "title": "Responsable de Área", "nivel": "T10", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                {"name": "ABEL GONZALEZ SANCHEZ", "title": "Litador", "nivel": "T06", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                {"name": "JUAN CARLOS GARCIA CRUZ", "title": "Responsable de Área", "nivel": "T10", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales",
+                                  "children":
+                                  [
+                                        {"name": "LORENZO FIDEL CARRILLO VILLANUEVA", "title": "Supervisor de Entrevistadores", "nivel": "T09", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales",
+                                        "children":
+                                        [
+                                            {"name": "JOSEFINA MORALES BECERRIL", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "OLGA OCHOA MENDEZ", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "YURIRIA VILLANUEVA PALMA", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "LUCIA YAÑEZ BARRANCO", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"}
+                                        ]    
+                                        },
+                                        {"name": "MARIA YOLANDA GALINDO PINEDA", "title": "Supervisor de Entrevistadores", "nivel": "T09", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales",
+                                            "children":
+                                        [
+                                            {"name": "FRANCISCA DE LOS SANTOS NEPOMUCENO", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "YADIRA HILLEN DELLA LONGA LIRA", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "ADRIANA MARQUEZA PEREZ LOPEZ", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "ALEJANDRA SANCHEZ LARA", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"}
+                                        ]
+                                        },
+                                        {"name": "ALBERTO LOPEZ DE GANTE", "title": "Supervisor de Entrevistadores", "nivel": "T09", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales",
+                                            "children":
+                                        [
+                                            {"name": "FELIX ULISES GARCIA MARISCAL", "title": "Entrevistador", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "YOLANDA GARDUÑO JAIMES", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "ANA DELIA HERRERA MORENO", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "SHEILA NATALIE MARTINEZ NAVA", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"}
+                                        ]
+                                        },
+                                        {"name": "MISAEL OCAMPO MIRANDA", "title": "Supervisor de Entrevistadores", "nivel": "T09", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales",
+                                            "children":
+                                        [
+                                            {"name": "MARIA LUISA CLEOTILDE ASTILLEROS MILLAN", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "LETICIA COSME ALEMAN", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "MARGARITA GUZMAN PEREZ", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"},
+                                            {"name": "BENITO ORTIZ MORALES", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Integración, Analisis y Operativos Especiales"}
+                                        ]
+                                        }
+                                  ]  
+                                }
+                            ]  
+                        }
+                    ]
+                },
+                {
+                    "name": "ABISAI CARREÑO GARCIA",
+                    "title": "Jefe de Departamento de Operativos Sociodemográficos Regulares",
+                    "nivel": "OJ2",
+                    "modalidad": "Presupuestal",
+                    "Departamento": "Operativos Sociodemográficos Regulares",
+                    "children": [
+                        {
+                            "name": "GABRIELA JARILLO SILVA", 
+                            "title": "Enlace Supervisor", 
+                            "nivel": "EC1", 
+                            "modalidad": "Presupuestal", 
+                            "Departamento": "Operativos Sociodemográficos Regulares",
+                            "children": [
+                                {
+                                    "name": "IGNACIO ANTONIO ALANIS VERGARA",
+                                    "title": "Responsable de Área", 
+                                    "nivel": "T10", 
+                                    "modalidad": "Eventual", 
+                                    "Departamento": "Operativos Sociodemográficos Regulares",
+                                    "children": 
+                                    [
+                                        {"name": "MARIA MORAMAY CURIEL AYALA", "title": "Sublíder de Proyecto", "nivel": "T11", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                    ]
+                                },
+                                {
+                                    "name": "BRIGIDO ESCUADRA OSORIO", 
+                                    "title": "Responsable de Área", 
+                                    "nivel": "TA3", 
+                                    "modalidad": "Presupuestal", 
+                                    "Departamento": "Operativos Sociodemográficos Regulares",
+                                    "children": [
+                                        {"name": "SONIA MARTINEZ JIMENEZ", "title": "Crítica Codificadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                        {"name": "XOCHITL BERENICE FIGUEROA VALENCIA", "title": "Crítica Codificadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                        {"name": "MARTHA PATRICIA GAMA MARTINEZ", "title": "Crítica Codificadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                        {"name": "CLARA EUGENIA CASILLAS MORENO", "title": "Crítica Codificadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                        {"name": "MARTHA ISELA ROSALES GARCIA", "title": "Crítica Codificadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                        {
+                                            "name": "SANTOS PABLO LARA CORTES", 
+                                            "title": "Analista B de Información", 
+                                            "nivel": "UA1", 
+                                            "modalidad": "Presupuestal", 
+                                            "Departamento": "Operativos Sociodemográficos Regulares",
+                                            "children": [
+                                                {"name": "ANGEL DE JESUS VALENCIA SOTO", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                                {"name": "ARELY NATHALI FIZ HERMIDA", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                            ]
+                                        },
+                                        {
+                                            "name": "MARCELINO GONZALEZ SANCHEZ", 
+                                            "title": "Analista B de Información", 
+                                            "nivel": "UA1", 
+                                            "modalidad": "Presupuestal", 
+                                            "Departamento": "Operativos Sociodemográficos Regulares",
+                                            "children": [
+                                                {"name": "MARIA HERNANDEZ GUTIERREZ", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                                {"name": "JUAN HERNANDEZ GALICIA", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                                {"name": "SILVIA ANGELICA RAMIREZ MARTINEZ", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                            ]
+                                        },
+                                        {
+                                            "name": "ANGELICA GALLARDO ESPINAL", 
+                                            "title": "Analista B de Información", 
+                                            "nivel": "UA1", 
+                                            "modalidad": "Presupuestal", 
+                                            "Departamento": "Operativos Sociodemográficos Regulares",
+                                            "children": [
+                                                {"name": "LUIS MANUEL SANTIAGO CRUZ", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                                {"name": "JOSE VICTOR LLANOS GOMEZ", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                            ]
+                                        },
+                                        {
+                                            "name": "JAIME CORTES MONTES", 
+                                            "title": "Analista B de Información", 
+                                            "nivel": "UA1", 
+                                            "modalidad": "Presupuestal", 
+                                            "Departamento": "Operativos Sociodemográficos Regulares",
+                                            "children": [
+                                                {"name": "JACINTO DORANTES BENITEZ", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                                {"name": "ISRAEL ROMERO MIRANDA", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                                {"name": "FRANCISCO PEREZ NERI", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                            ]
+                                        },
+                                        {
+                                            "name": "ALEJANDRO HERNANDEZ DOMINGUEZ", 
+                                            "title": "Analista B de Información", 
+                                            "nivel": "UA1", 
+                                            "modalidad": "Presupuestal", 
+                                            "Departamento": "Operativos Sociodemográficos Regulares",
+                                            "children": [
+                                                {"name": "PEDRO TRUJILLO AVILEZ", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                                {"name": "SILVESTRE MONTES LAGUNAS", "title": "Entrevistador B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "name": "MIGUEL ANGEL BONILLA ROBLES", 
+                            "title": "Enlace Supervisor", 
+                            "nivel": "EC2", 
+                            "modalidad": "Presupuestal", 
+                            "Departamento": "Operativos Sociodemográficos Regulares",
+                            "children": [
+                                {"name": "JEANETT CELIS RIVERA", "title": "Enlace Supervisor", "nivel": "EC2", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "SANTOS BUENO LEON", "title": "Oficial", "nivel": "UA2", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "NALLELY ESMERALDA MAYA AGUILAR", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "MINERVA CALDERON DIAZ", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "GRECIA PEREZ ESPINOSA DE LOS MONTEROS", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"}
+                            ]
+                        },
+                        {
+                            "name": "RENE FLORES DIMAS", 
+                            "title": "Enlace Supervisor", 
+                            "nivel": "EC2", 
+                            "modalidad": "Presupuestal", 
+                            "Departamento": "Operativos Sociodemográficos Regulares",
+                            "children": [
+                                {"name": "JAIME LEON DIAZ", "title": "Analista B de Información", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":
+                                [   
+                                    {"name": "MARIA DEL CARMEN HERNANDEZ RAMIREZ", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "SIXTO OSCAR MORALES HERNANDEZ", "title": "Oficial de Servicios", "nivel": "WA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "ALFONSO ARREDONDO OCAMPO", "title": "Listador de Encuestas Especiales", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "LUIS FERNANDO RODRIGUEZ FLORES", "title": "Listador de Encuestas Especiales", "nivel": "T06", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "OMAR QUIROZ CARRANZA", "title": "Listador de Encuestas Especiales", "nivel": "T06", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                ]
+                                },
+                                {"name": "ADRIAN GOMEZ LUNA", "title": "Oficial", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":[
+                                    {"name": "JOSUE MARTINEZ AGUILAR", "title": "Crítico Codificador", "nivel": "WA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "JUAN PABLO MAZON TREJO", "title": "Analista B de Información", "nivel": "UA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "FEDERICO BARRAGAN RODRIGUEZ", "title": "Listador de Encuestas Especiales", "nivel": "WA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "ANDRES MARTINEZ ALVA", "title": "Listador de Encuestas Especiales", "nivel": "WA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "SOLEDAD ANTONIO ORDAZ", "title": "Listadora de Encuestas Especiales", "nivel": "T06", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                ]
+                                },  
+                                {"name": "VALENTE GONZALEZ DIAZ", "title": "Crítico Codiicador A", "nivel": "WA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "EVA ESCOBAR SANTIBAÑEZ", "title": "Crítica Verificadora", "nivel": "WA1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"}
+                            ]
+                        },
+                        {
+                            "name": "CLAUDIA ESTARADA ARCOS", 
+                            "title": "Líder de Proyecto", 
+                            "nivel": "PS1", 
+                            "modalidad": "Eventual", 
+                            "Departamento": "Operativos Sociodemográficos Regulares",
+                            "children": [
+                                {"name": "MARIA ANTONIA ARELLANO BERNAL", "title": "Supervisora de Entrevistadoras", "nivel": "T09", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":
+                                [   
+                                    {"name": "DIANA LAURA JIMENEZ MARCELINO", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "VERONICA ALEMAN MACEDO", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                ]
+                                },
+                                {"name": "TANIA HERNANDEZ ORIHUELA", "title": "Supervisora de Entrevistadoras", "nivel": "T09", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":[
+                                    {"name": "VIRGINIA VILLALBA MENDIOLA", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "REYNA ARAGON NOVOA", "title": "Entrevistadora", "nivel": "T08", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                ]
+                                },  
+                                {"name": "YULIANA BENITEZ LUNA", "title": "Sublíder de Proyecto", "nivel": "PV1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "NORMA LETICIA ZAMORA GONZALEZ", "title": "Auxiliar Administrativo", "nivel": "T06", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "JOSE EMMANUEL GOMEZ VELAZQUEZ", "title": "Responsable de Captura de Zna", "nivel": "PV1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":[
+                                    {"name": "VICTOR ANTONIO ROMO ENRIQUEZ", "title": "Capturista", "nivel": "T03", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                ]
+                                },
+                            ]
+                        },
+                        {
+                            "name": "ESTHER BAHEZA ONTIVEROS", 
+                            "title": "Líder de Proyecto", 
+                            "nivel": "PS3", 
+                            "modalidad": "Eventual", 
+                            "Departamento": "Operativos Sociodemográficos Regulares",
+                            "children": [
+                                {"name": "JOSE DE JESUS DOMINGUEZ CAMPO", "title": "Coordinador de Zona", "nivel": "PT3", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":
+                                [   
+                                    {"name": "VICTOR HUGO ROSALES VARGAS", "title": "Coordinador de Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "MARISOL SANCHEZ LOPEZ", "title": "Coordinador Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "MARCO ANTONIO SARMIENTO BANDERA", "title": "Coordinador de Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "LILIA PATRICIA MOORE FIGUEROA", "title": "Coordinador Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                ]
+                                },
+                                {"name": "JOSE CUAUHTEMOC ROSETE AGUIRRE", "title": "Coordinador de Zona", "nivel": "PT3", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":[
+                                    
+                                    {"name": "MARCO ANTONIO PERALTA GONZALEZ", "title": "Coordinador de Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "ILIANA NARANJO DIAZ", "title": "Coordinador Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "MARIO MALDONADO OCAMPO", "title": "Coordinador de Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "OTILIO ROGELIO MONTAÑO GUEVARA", "title": "Coordinador Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                ]
+                                },
+                                {"name": "MARIA ISABEL ARMADA PAEZ", "title": "Coordinadora de Zona", "nivel": "PT3", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares",
+                                "children":[
+                                    {"name": "SAMUEL MARTINEZ AGUILAR", "title": "Coordinador de Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "ZURIZADAY FLORES RIVERA", "title": "Coordinador Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "MIGUEL ANGEL GONZALEZ MENDOZA", "title": "Coordinador de Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "JAZMIN MARIELA CAMARGO GALAN", "title": "Coordinador Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                    {"name": "JAQUELINE ESMERALDA URZUA CILIA", "title": "Coordinador Municipal", "nivel": "PV2", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"}
+                                ]
+                                },
+                                {"name": "ESMERALDA BAILON PEREIDA", "title": "Enlace de Seguimiento Estatal", "nivel": "PS1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},  
+                                {"name": "IVAN DAVID HERNANDEZ AMBROSIO", "title": "Analista de Información", "nivel": "PV1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "ELOY DAVID PEREZ SOBERANIS", "title": "Analista de Liberación de Cifras", "nivel": "PV1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"},
+                                {"name": "ALMA HELEN RODRIGUEZ JUAREZ", "title": "Instructora Estatal", "nivel": "PT1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"}
+                            ]
+                        },
+                        {"name": "EVA MARTINEZ ZEPEDA", "title": "Analista B", "nivel": "UA1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares",
+                            "children":
+                            [
+                                {"name": "ARACELI NAJERA ALONSO", "title": "Entrevistadora B", "nivel": "UA1", "modalidad": "Eventual", "Departamento": "Operativos Sociodemográficos Regulares"}
+                            ]
+                        },
+                            {"name": "ROSA ISELA CHAVEZ DIAZ", "title": "Secretaria A", "nivel": "WA1", "modalidad": "Presupuestal", "Departamento": "Operativos Sociodemográficos Regulares"}
+                    ]
+                },
+                {
+                    "name": "ANTONIO LLANOS OLIVA", 
+                    "title": "Jefe de Departamento de Estadísticas de Gobierno", 
+                    "nivel": "OJ2", 
+                    "modalidad": "Presupuestal", 
+                    "Departamento": "Estadísticas de Gobierno",
+                    "children": 
+                    [
+                        {"name": "ORLANDO HERNANDEZ GARCIA", "title": "Enlace Supervisor", "nivel": "EC3", "modalidad": "Presupuestal", "Departamento": "Estadísticas de Gobieno"},
+                        {"name": "ALEJANDRO MONTERROSAS MORALES", "title":"Enlace Supervisor", "nivel": "EC3", "modalidad":"Presupuestal", "Departamento": "Estadísticas de Gobieno",
+                             "children":
+                            [
+                                {"name": "BERTHA CALDERON JURADO", "title":"Sublíder de Proyecto", "nivel": "PV1", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                {"name": "ROSALIO GARCIA MARISCAL", "title":"Analista de Información", "nivel": "T11", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno",
+                                    "children":
+                                    [
+                                        {"name": "KARLA AMAIRANY ALVAREZ CASPETA", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "ALBERTO JORGE GALAN ROA", "title":"Entrevistador de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "BERNABE HERNANDEZ PEREZ", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "MARIA MONICA RIVERA HERNANDEZ", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "REYNA RODRIGUEZ HERNANDEZ", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"}
+                                    ]
+                                },
+                                {"name": "LILIA FERNANDA QUIROZ MOORE", "title":"Responsable de Área", "nivel": "T09", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                {"name": "NALLELY ELIZABETH TORRES GARCIA", "title":"Analista de Validación", "nivel": "PW3", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                {"name": "YEMILET CRUZ DELGADO", "title":"Enlace de Capacitación", "nivel": "PW3", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno",
+                                    "children":
+                                    [
+                                        {"name": "ROSALINDA CASTAÑEDA ALONSO", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "ANDREA JACQUELINE SALGADO PEREZ", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"}
+                                    ]
+                                },
+                                {"name": "EVELIA YAZMIN VENEGAS AVILES", "title":"AEnlace de Capacitación", "nivel": "PW3", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno",
+                                    "children":
+                                    [
+                                        {"name": "MARIA ANA LANDERO BONIFACIO", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "GUADALUPE XOCHITLA PATIÑO MEJIA", "title":"Entrevistadora de Operativos Especiales", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"}
+                                    ]
+                                }
+                            ]
+                        },
+                        {"name": "GERARDO RIOS MARTINEZ", "title":"Líder de Proyecto", "nivel": "PS1", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno",
+                            "children":
+                            [
+                                {"name": "JOCELYN STEPHANIE CORTES LAGUNAS", "title":"Responsable de Áea", "nivel": "T10", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno",
+                                    "children":
+                                    [
+                                        {"name": "ANA LILIA COSME ALEMAN", "title":"Censora", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "JULIANA CRISTINA GUTIERREZ ANZURES", "title":"Censora", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "JUDITH MARIELA HERNANDEZ OLGUIN", "title":"Censora", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                        {"name": "ANGELES HERRERA QUIROZ", "title":"Censora", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                    ]
+                                },
+                                {"name": "SAMUEL YAIR DIAZ CENOVIO", "title":"Auxiliar Administrativo", "nivel": "T10", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                {"name": "LILIA FERNANDA QUIROZ MOORE", "title":"Responsable de Área", "nivel": "T09", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                {"name": "CLAUDIA IBETH HERNANDEZ ONOFRE", "title":"Analista de Información", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                {"name": "KARLA MARIANA MALDONADO CARDONA", "title":"Enlace de Verificación Estadística C", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                                {"name": "ENRIQUE VERA GARCIA", "title":"Enlace de Verificación Estadística C", "nivel": "T08", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"}
+                            ]
+                        },
+                        {"name": "FELIPE ALVAREZ ALBITER", "title":"Analista de Explotación", "nivel": "PV1", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                        {"name": "KARINA CRUZ HERNANDEZ", "title":"Responsable de Operativos Especiales", "nivel": "PT1", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                        {"name": "NINCI VICTORIA SERRANO REYES", "title":"Enlace de Verificación Estadística C", "nivel": "PT3", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"},
+                        {"name": "JUAN PABLO GARCIA REYES", "title":"Enlace de Verificación Estadística C", "nivel": "PT3", "modalidad":"Eventual", "Departamento": "Estadísticas de Gobieno"}
+                    ]       
+                }
+            ]
+        };
+
+        // Seleccionar el tooltip
+        const tooltip = d3.select("#tooltip");
+
+        // Configuración inicial del SVG
+        const svg = d3.select("#organigrama");
+        // Ajustar el transform para que el árbol se inicie en una posición visible
+        const g = svg.append("g").attr("transform", "translate(600,100)");
+
+        // Crear la función de zoom y arrastre
+        const zoom = d3.zoom()
+            .scaleExtent([0.1, 4])
+            .on("zoom", () => {
+                g.attr("transform", d3.event.transform);
+            });
+        svg.call(zoom);
+
+        let i = 0, duration = 750, root;
+
+        // Definir el diseño del árbol
+        const treeLayout = d3.tree().nodeSize([300, 250]);
+
+        // Crear una instancia de la jerarquía a partir de los datos
+        root = d3.hierarchy(datosOrganigrama, d => d.children);
+        root.x0 = 0;
+        root.y0 = 0;
+
+        // Función para colapsar los nodos
+        function collapse(d) {
+            if (d.children) {
+                d._children = d.children;
+                d._children.forEach(collapse);
+                d.children = null;
+            }
+        }
+
+        // Colapsar todos los nodos excepto el primero al inicio
+        if (root.children) {
+            root.children.forEach(collapse);
+        }
+
+        // Actualizar el árbol
+        update(root);
+
+        // La función de actualización principal
+        function update(source) {
+            const treeData = treeLayout(root);
+
+            // Calcular el nuevo diseño del árbol
+            const nodes = treeData.descendants(),
+                links = treeData.descendants().slice(1);
+
+            // Normalizar para una profundidad constante entre niveles
+            nodes.forEach(d => { d.y = d.depth * 180; });
+
+            // ------------------ Nodos ------------------
+
+            // Vincular los datos a los nodos
+            const node = g.selectAll('g.node')
+                .data(nodes, d => d.id || (d.id = ++i));
+
+            // Entrar nuevos nodos en la posición del nodo padre
+            const nodeEnter = node.enter().append('g')
+                .attr('class', 'node')
+                .attr('transform', d => `translate(${source.x0},${source.y0})`)
+                .on('click', click)
+                .on('mouseover', function(d) {
+                    const tooltipContent = `
+                        <strong>Departamento:</strong> ${d.data.Departamento}<br>
+                        <strong>Modalidad:</strong> ${d.data.modalidad}
+                    `;
+                    tooltip.html(tooltipContent)
+                           .style('opacity', 1)
+                           .style('left', (d3.event.pageX + 10) + 'px')
+                           .style('top', (d3.event.pageY + 10) + 'px');
+                })
+                .on('mouseout', function(d) {
+                    tooltip.style('opacity', 0);
+                });
+
+            // Agregar un rectángulo de fondo para el texto
+            nodeEnter.append('rect')
+                .attr('rx', 10)
+                .attr('ry', 10);
+
+            // Agregar el texto para el nombre
+            nodeEnter.append('text')
+                .attr('class', 'text-name')
+                .attr('dy', "-1.0em");
+
+            // Agregar el texto para el título
+            nodeEnter.append('text')
+                .attr('class', 'text-title')
+                .attr('dy', "0.2em");
+            
+            // Agregar el texto para el nivel
+            nodeEnter.append('text')
+                .attr('class', 'text-nivel')
+                .attr('dy', "2.5em");
+
+            // Combinar las selecciones de entrada y actualización
+            const nodeUpdate = nodeEnter.merge(node);
+            
+            // Establecer el texto de los nodos en la selección combinada
+            nodeUpdate.select('.text-name').text(d => d.data.name);
+            
+            // Manejar el texto del título y el ajuste de línea
+            nodeUpdate.select('.text-title')
+                .each(function(d) {
+                    const textElement = d3.select(this);
+                    textElement.selectAll("tspan").remove(); // Limpiar tspans previos
+
+                    const title = d.data.title;
+                    const words = title.split(' ');
+                    
+                    if (words.length > 5) {
+                        const halfLength = Math.ceil(words.length / 2);
+                        const line1 = words.slice(0, halfLength).join(' ');
+                        const line2 = words.slice(halfLength).join(' ');
+
+                        textElement.append('tspan')
+                            .attr('x', 0)
+                            .attr('y', 0)
+                            .attr('dy', '0em')
+                            .text(line1);
+
+                        textElement.append('tspan')
+                            .attr('x', 0)
+                            .attr('y', 0)
+                            .attr('dy', '1.2em') // Ajustar para nueva línea
+                            .text(line2);
+                    } else {
+                        textElement.text(title);
+                    }
+                });
+
+            nodeUpdate.select('.text-nivel').text(d => d.data.nivel);
+
+            // Ajustar el tamaño y posición del rectángulo en la actualización
+            nodeUpdate.each(function(d) {
+                const nodeGroup = d3.select(this);
+                
+                // Obtener el bounding box combinado de todos los elementos de texto
+                const textElements = nodeGroup.selectAll('.text-name, .text-title, .text-nivel');
+                const combinedTextBBox = textElements.nodes().reduce((bbox, node) => {
+                    const nodeBBox = node.getBBox();
+                    if (!bbox) {
+                        return nodeBBox;
+                    }
+                    return {
+                        x: Math.min(bbox.x, nodeBBox.x),
+                        y: Math.min(bbox.y, nodeBBox.y),
+                        width: Math.max(bbox.x + bbox.width, nodeBBox.x + nodeBBox.width) - Math.min(bbox.x, nodeBBox.x),
+                        height: Math.max(bbox.y + bbox.height, nodeBBox.y + nodeBBox.height) - Math.min(bbox.y, nodeBBox.y)
+                    };
+                }, null);
+
+                // Calcular el ancho y alto del rectángulo con un poco de padding
+                const padding = 20;
+                const rectWidth = (combinedTextBBox ? combinedTextBBox.width : 0) + padding;
+                const rectHeight = (combinedTextBBox ? combinedTextBBox.height : 0) + padding;
+
+                // Ajustar el tamaño y posición del rectángulo
+                nodeGroup.select('rect')
+                    .attr('width', rectWidth)
+                    .attr('height', rectHeight)
+                    .attr('x', -rectWidth / 2)
+                    .attr('y', -rectHeight / 2);
+            });
+            
+            // Transición de nodos a su nueva posición
+            nodeUpdate.transition()
+                .duration(duration)
+                .attr('transform', d => `translate(${d.x},${d.y})`);
+
+            // Función para determinar el color de relleno y borde del nodo según la modalidad y el texto
+            function getNodeColors(d) {
+                switch (d.data.modalidad) {
+                    case "Presupuestal":
+                        return { fill: "#003057", text: "#FFFFFF", stroke: "steelblue" }; 
+                    case "Eventual":
+                        return { fill: "#888CE9", text: "#FFFFFF", stroke: "steelblue" };
+                    case "Sindicalizado":
+                        return { fill: "#9F2578", text: "#FFFFFF", stroke: "steelblue" }; 
+                    default:
+                        return { fill: "#f0f8ff", text: "#555555", stroke: "steelblue" }; 
+                }
+            }
+            
+            // Actualizar el estilo del nodo al colapsar, su color de relleno, el color del texto y el borde
+            nodeUpdate.select('rect')
+                .style('fill', d => getNodeColors(d).fill)
+                .style('stroke', d => (d.children || d._children) ? '#FFFF00' : 'steelblue') // Cambio de color del borde
+                .style('stroke-width', '0.2cm');
+            
+            nodeUpdate.selectAll('text')
+                .style('fill', d => getNodeColors(d).text);
+
+            // Salir de los nodos viejos
+            const nodeExit = node.exit().transition()
+                .duration(duration)
+                .attr('transform', d => `translate(${source.x},${source.y})`)
+                .remove();
+
+            nodeExit.select('rect').style('opacity', 1e-6);
+            nodeExit.selectAll('text').style('opacity', 1e-6);
+
+            // ------------------ Enlaces (Links) ------------------
+
+            // Vincular los datos a los enlaces
+            const link = g.selectAll('path.link')
+                .data(links, d => d.id);
+
+            // Entrar nuevos enlaces desde la posición del padre
+            const linkEnter = link.enter().insert('path', "g")
+                .attr("class", "link")
+                .attr('d', d => {
+                    const o = {x: source.x0, y: source.y0};
+                    return diagonal(o, o);
+                });
+
+            // Transición de enlaces a su nueva posición
+            linkEnter.merge(link)
+                .transition()
+                .duration(duration)
+                .attr('d', d => diagonal(d, d.parent));
+
+            // Salir de los enlaces viejos
+            link.exit().transition()
+                .duration(duration)
+                .attr('d', d => {
+                    const o = {x: source.x, y: source.y};
+                    return diagonal(o, o);
+                })
+                .remove();
+
+            // Guardar las posiciones actuales para la próxima transición
+            nodes.forEach(d => {
+                d.x0 = d.x;
+                d.y0 = d.y;
+            });
+
+            // Función para crear la curva diagonal
+            function diagonal(s, d) {
+                return `M ${s.x} ${s.y}
+                        C ${(s.x + d.x) / 2} ${s.y},
+                        ${(s.x + d.x) / 2} ${d.y},
+                        ${d.x} ${d.y}`;
+            }
+            
+            // Función para manejar el clic en el nodo, colapsando otros nodos
+            function click(d) {
+                // Si ya está expandido, colapsarlo.
+                if (d.children) {
+                    d._children = d.children;
+                    d.children = null;
+                } else {
+                    // Colapsar todos los demás nodos abiertos.
+                    root.descendants().forEach(node => {
+                        // Verifica si el nodo es el que se hizo clic o uno de sus ancestros.
+                        let isAncestorOrSelf = false;
+                        let currentNode = d;
+                        while (currentNode) {
+                            if (currentNode.id === node.id) {
+                                isAncestorOrSelf = true;
+                                break;
+                            }
+                            currentNode = currentNode.parent;
+                        }
+
+                        // Si no es un ancestro o el nodo actual y tiene hijos, colapsa.
+                        if (!isAncestorOrSelf && node.children) {
+                            collapse(node);
+                        }
+                    });
+                    
+                    // Expande el nodo que se hizo clic.
+                    d.children = d._children;
+                    d._children = null;
+                }
+                update(d);
+            }
+        }
+    </script>
+</body>
+</html>
